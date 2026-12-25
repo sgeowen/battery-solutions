@@ -1,0 +1,1518 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Solar 18650 &amp; Gated 12V Solenoid Controller — Interactive Viewer (Rev 3)</title>
+<style>
+  :root {
+    --bg: #F8FAFC;
+    --surface: #FFFFFF;
+    --surface-2: #F1F5F9;
+    --border: #CBD5E1;
+    --border-soft: #E2E8F0;
+    --text: #0F172A;
+    --muted: #475569;
+    --navy: #0F172A;
+    --blue: #1D4ED8;
+    --blue-soft: #EFF6FF;
+    --green: #047857;
+    --green-soft: #ECFDF5;
+    --purple: #6D28D9;
+    --purple-soft: #F5F3FF;
+    --orange: #C2410C;
+    --orange-soft: #FFF7ED;
+    --red: #B91C1C;
+    --red-soft: #FEF2F2;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(15,23,42,0.06), 0 1px 2px rgba(15,23,42,0.04);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: Inter, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.5;
+  }
+  /* Blueprint dot-grid background */
+  body {
+    background-image: radial-gradient(#CBD5E1 0.85px, transparent 0.85px);
+    background-size: 24px 24px;
+  }
+  .container { max-width: 1480px; margin: 0 auto; padding: 16px 20px 40px; }
+
+  /* Header */
+  header {
+    background: var(--navy);
+    color: #fff;
+    border-radius: 12px;
+    padding: 18px 22px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    box-shadow: 0 4px 14px rgba(15,23,42,0.12);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 1.28rem;
+    font-weight: 800;
+    letter-spacing: -0.01em;
+  }
+  .brand p {
+    margin: 4px 0 0;
+    font-size: 0.84rem;
+    color: #93C5FD;
+  }
+  .pill-row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .stat-pill {
+    background: #1E293B;
+    border: 1px solid #334155;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.78rem;
+    font-weight: 700;
+  }
+  .stat-pill.blue { color: #38BDF8; border-color: rgba(56,189,248,0.45); }
+  .stat-pill.green { color: #86EFAC; border-color: rgba(134,239,172,0.45); }
+
+  /* Tabs */
+  nav.tabs {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 16px 0;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 1.5px solid var(--border);
+    background: var(--surface);
+    color: #334155;
+    padding: 9px 16px;
+    border-radius: 9px;
+    font-size: 0.88rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s ease;
+    box-shadow: var(--shadow);
+  }
+  .tab-btn:hover { border-color: var(--blue); color: var(--blue); }
+  .tab-btn.active {
+    background: var(--navy);
+    color: #fff;
+    border-color: var(--navy);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Cards & toolbar */
+  .card {
+    background: var(--surface);
+    border: 1.5px solid var(--border);
+    border-radius: 12px;
+    padding: 16px;
+    box-shadow: var(--shadow);
+  }
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .btn-group { display: flex; flex-wrap: wrap; gap: 6px; }
+  .btn {
+    appearance: none;
+    border: 1.2px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    padding: 6px 12px;
+    border-radius: 7px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.14s ease;
+  }
+  .btn:hover { background: var(--surface-2); border-color: #94A3B8; }
+  .btn.active { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .btn.primary { background: var(--navy); color: #fff; border-color: var(--navy); }
+  .btn.primary:hover { background: #1E293B; }
+
+  /* Schematic viewport */
+  .schematic-wrap {
+    position: relative;
+    overflow: hidden;
+    background: #F8FAFC;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    height: 640px;
+    cursor: grab;
+    user-select: none;
+  }
+  .schematic-wrap:active { cursor: grabbing; }
+  .schematic-stage {
+    transform-origin: 0 0;
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .schematic-stage svg {
+    width: 100%;
+    height: auto;
+    max-height: none;
+    display: block;
+    transition: filter 0.2s ease;
+  }
+  .stage-info {
+    margin-top: 12px;
+    padding: 12px 14px;
+    background: var(--blue-soft);
+    border: 1.2px solid #93C5FD;
+    border-radius: 9px;
+    font-size: 0.86rem;
+    color: #1E3A8A;
+  }
+
+  /* 3D Viewer */
+  .viewer-grid {
+    display: grid;
+    grid-template-columns: 1fr 310px;
+    gap: 14px;
+  }
+  @media (max-width: 960px) {
+    .viewer-grid { grid-template-columns: 1fr; }
+  }
+  #viewport-3d {
+    width: 100%;
+    height: 560px;
+    border-radius: 10px;
+    border: 1.5px solid var(--border);
+    background: #EEF2F6;
+    position: relative;
+    overflow: hidden;
+  }
+  #viewport-3d canvas { display: block; width: 100% !important; height: 100% !important; }
+  .viewer-hint {
+    position: absolute;
+    left: 10px;
+    bottom: 10px;
+    background: rgba(255,255,255,0.9);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.75rem;
+    color: var(--muted);
+    pointer-events: none;
+  }
+  .inspector {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .inspector-box {
+    background: var(--surface-2);
+    border: 1.2px solid var(--border);
+    border-radius: 9px;
+    padding: 12px;
+    font-size: 0.84rem;
+  }
+  .inspector-box h3 { margin: 0 0 6px; font-size: 0.95rem; }
+  .mod-chip {
+    display: inline-block;
+    margin: 2px 3px 2px 0;
+    padding: 4px 8px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 6px;
+    border: 1px solid var(--border);
+    background: #fff;
+    cursor: pointer;
+  }
+  .mod-chip:hover, .mod-chip.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+
+  /* Energy Calculator */
+  .calc-grid {
+    display: grid;
+    grid-template-columns: 380px 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 960px) {
+    .calc-grid { grid-template-columns: 1fr; }
+  }
+  .control { margin-bottom: 14px; }
+  .control label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.84rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+  .control label span.val {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    color: var(--blue);
+  }
+  input[type=range] { width: 100%; accent-color: var(--blue); }
+  select, input[type=search] {
+    width: 100%;
+    padding: 7px 10px;
+    border-radius: 7px;
+    border: 1.2px solid var(--border);
+    font-size: 0.85rem;
+    background: #fff;
+  }
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .kpi {
+    background: var(--surface-2);
+    border: 1.2px solid var(--border);
+    border-radius: 9px;
+    padding: 12px;
+  }
+  .kpi .k-label { font-size: 0.75rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .kpi .k-val { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 1.35rem; font-weight: 800; margin-top: 2px; }
+  .kpi.good .k-val { color: var(--green); }
+  .kpi.warn .k-val { color: var(--orange); }
+  .kpi.bad .k-val { color: var(--red); }
+
+  /* Tables */
+  .table-wrap { overflow-x: auto; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.83rem;
+  }
+  th, td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border-soft);
+    text-align: left;
+    vertical-align: top;
+  }
+  th {
+    background: var(--surface-2);
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: #334155;
+    position: sticky;
+    top: 0;
+  }
+  .badge {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 999px;
+    font-size: 0.72rem;
+    font-weight: 700;
+  }
+  .badge.keep { background: #DBEAFE; color: #1E40AF; }
+  .badge.new { background: #DCFCE7; color: #166534; }
+  .badge.cond { background: #FEF3C7; color: #92400E; }
+  .badge.opt { background: #F1F5F9; color: #475569; }
+
+  /* Checklist & Code */
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 10px 12px;
+    border: 1.2px solid var(--border-soft);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    background: #fff;
+    font-size: 0.86rem;
+  }
+  .checklist-item.done { background: var(--green-soft); border-color: #86EFAC; }
+  .checklist-item.done .cl-text { text-decoration: line-through; color: #475569; }
+  .checklist-item input { margin-top: 3px; width: 16px; height: 16px; accent-color: var(--green); cursor: pointer; }
+  .progress-bar {
+    height: 10px;
+    background: var(--surface-2);
+    border-radius: 999px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    margin: 8px 0 14px;
+  }
+  .progress-fill { height: 100%; background: var(--green); width: 0%; transition: width 0.2s ease; }
+  pre {
+    margin: 0;
+    background: #0F172A;
+    color: #E2E8F0;
+    padding: 14px;
+    border-radius: 9px;
+    overflow-x: auto;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 0.79rem;
+    line-height: 1.5;
+  }
+  .section-title { margin: 18px 0 8px; font-size: 1rem; font-weight: 800; }
+  footer {
+    margin-top: 22px;
+    text-align: center;
+    font-size: 0.8rem;
+    color: var(--muted);
+  }
+  footer a { color: var(--blue); text-decoration: none; font-weight: 600; }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="brand">
+      <h1>Solar 18650 &amp; Gated 12V Hit-and-Hold Solenoid Controller (Rev 3)</h1>
+      <p>Direct 3.7V XIAO ESP32-C3 Architecture &middot; Zero 5V Boost &middot; Zero Relay &middot; Soft-Start P-FET &middot; 20 kHz PWM Hold</p>
+    </div>
+    <div class="pill-row">
+      <div class="stat-pill blue">SLEEP: ~73 &micro;A (0.006 Wh/d)</div>
+      <div class="stat-pill green" id="hdr-autonomy">AUTONOMY: ~11.8 DAYS (1&times;18650)</div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="schematic">1. 2D Schematic</button>
+    <button class="tab-btn" data-tab="view3d">2. 3D Module Layout</button>
+    <button class="tab-btn" data-tab="energy">3. Energy Budget</button>
+    <button class="tab-btn" data-tab="bom">4. BOM &amp; Wiring</button>
+    <button class="tab-btn" data-tab="build">5. Build &amp; Firmware</button>
+  </nav>
+
+  <!-- TAB 1: 2D SCHEMATIC EXPLORER -->
+  <section id="tab-schematic" class="panel active">
+    <div class="card">
+      <div class="toolbar">
+        <div class="btn-group" id="stage-filters">
+          <button class="btn active" data-stage="all">All Stages</button>
+          <button class="btn" data-stage="s1">Stage 1: Charging</button>
+          <button class="btn" data-stage="s2">Stage 2: 18650 &amp; BMS</button>
+          <button class="btn" data-stage="s3">Stage 3: XIAO Brain</button>
+          <button class="btn" data-stage="s4">Stage 4: Boost &amp; PWM</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn" id="zoom-in">Zoom +</button>
+          <button class="btn" id="zoom-out">Zoom &minus;</button>
+          <button class="btn" id="zoom-reset">Reset View</button>
+          <a class="btn primary" href="solar-solenoid-controller/Solar_18650_12V_Solenoid_Controller_Schematic.svg" target="_blank" rel="noopener">Open Raw SVG</a>
+        </div>
+      </div>
+      <div class="schematic-wrap" id="schematic-wrap">
+        <div class="schematic-stage" id="schematic-stage">
+          <svg id="schematic-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1920 1140" width="1920" height="1140">
+<rect width="1920" height="1140" fill="#F8FAFC"/>
+<defs>
+  <pattern id="grid" width="24" height="24" patternUnits="userSpaceOnUse">
+    <circle cx="12" cy="12" r="0.8" fill="#CBD5E1" opacity="0.5"/>
+  </pattern>
+</defs>
+<rect width="1920" height="1140" fill="url(#grid)"/>
+<rect x="24" y="16" width="1872" height="72" rx="10" fill="#0F172A"/>
+<text x="46" y="46" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="19.5" font-weight="800" fill="#FFFFFF" text-anchor="start">SIMPLIFIED SOLAR 18650 &amp; GATED 12V HIT-AND-HOLD SOLENOID CONTROLLER — REV 3 SCHEMATIC</text>
+<text x="46" y="70" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.8" font-weight="500" fill="#93C5FD" text-anchor="start">Direct 3.7V XIAO ESP32-C3 Architecture  |  Zero 5V Boost  |  Zero Relay  |  ~73 uA Sleep Drain  |  ~70% Solenoid Energy Savings via 20 kHz PWM</text>
+<rect x="1632" y="30" width="244" height="44" rx="7" fill="#1E293B" stroke="#38BDF8" stroke-width="1.5"/>
+<text x="1754" y="49" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.8" font-weight="700" fill="#38BDF8" text-anchor="middle">SLEEP: ~73 uA (0.006 Wh/d)</text>
+<text x="1754" y="66" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#86EFAC" text-anchor="middle">AUTONOMY: ~11 DAYS (1x18650)</text>
+<rect x="24" y="102" width="412" height="824" rx="12" fill="#EFF6FF" stroke="#93C5FD" stroke-width="2" stroke-dasharray="10,5"/>
+<text x="38" y="125" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.8" font-weight="800" fill="#1D4ED8" text-anchor="start">STAGE 1: SOLAR &amp; USB CHARGING</text>
+<text x="38" y="142" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="500" fill="#475569" text-anchor="start">Dual OR-ing Schottkys -&gt; CN3065 4.2V Charger</text>
+<rect x="448" y="102" width="360" height="824" rx="12" fill="#ECFDF5" stroke="#6EE7B7" stroke-width="2" stroke-dasharray="10,5"/>
+<text x="462" y="125" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.8" font-weight="800" fill="#047857" text-anchor="start">STAGE 2: 18650 CELL &amp; 1S BMS</text>
+<text x="462" y="142" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="500" fill="#475569" text-anchor="start">Single Protected Rail (P+ / P-) + 4A Fuse</text>
+<rect x="820" y="102" width="412" height="824" rx="12" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="2" stroke-dasharray="10,5"/>
+<text x="834" y="125" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.8" font-weight="800" fill="#6D28D9" text-anchor="start">STAGE 3: XIAO ESP32-C3 BRAIN</text>
+<text x="834" y="142" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="500" fill="#475569" text-anchor="start">Direct 3.7V BAT Pads + Clean ADC1 &amp; GPIOs</text>
+<rect x="1244" y="102" width="652" height="824" rx="12" fill="#FFF7ED" stroke="#FDBA74" stroke-width="2" stroke-dasharray="10,5"/>
+<text x="1258" y="125" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.8" font-weight="800" fill="#C2410C" text-anchor="start">STAGE 4: SOFT-START 12V BOOST &amp; PWM SOLENOID</text>
+<text x="1258" y="142" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="500" fill="#475569" text-anchor="start">Zero-Idle High-Side P-FET + 20 kHz Hit-and-Hold</text>
+<path d="M 162,878 L 1830,878" fill="none" stroke="#1E293B" stroke-width="4.0" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="180" y="898" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.8" font-weight="700" fill="#1E293B" text-anchor="start">COMMON GND (PROTECTED P- BUS) — NEVER TIE DIRECTLY TO RAW CELL B-</text>
+<path d="M 710,878 L 710,889" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="696" y1="889" x2="724" y2="889" stroke="#1E293B" stroke-width="2.6"/>
+<line x1="701" y1="895" x2="719" y2="895" stroke="#1E293B" stroke-width="2.2"/>
+<line x1="706" y1="901" x2="714" y2="901" stroke="#1E293B" stroke-width="2"/>
+<path d="M 1502,878 L 1502,889" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="1488" y1="889" x2="1516" y2="889" stroke="#1E293B" stroke-width="2.6"/>
+<line x1="1493" y1="895" x2="1511" y2="895" stroke="#1E293B" stroke-width="2.2"/>
+<line x1="1498" y1="901" x2="1506" y2="901" stroke="#1E293B" stroke-width="2"/>
+<path d="M 422,224 L 1382,224" fill="none" stroke="#DC2626" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="466" y="214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.2" font-weight="700" fill="#B91C1C" text-anchor="start">VBAT_PROT+ (3.2V - 4.2V PROTECTED RAIL)</text>
+<rect x="38" y="174" width="114" height="108" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+<path d="M 38,214 L 38,182 Q 38,174 46,174 L 144,174 Q 152,174 152,182 L 152,214 Z" fill="#0369A1"/>
+<text x="95.0" y="192" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">PV1 SOLAR</text>
+<text x="95.0" y="207" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">5V / 2.5W</text>
+<circle cx="152" cy="232" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="143" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#D97706" text-anchor="end">+</text>
+<circle cx="152" cy="266" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="143" y="270" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="end">-</text>
+<text x="92" y="250" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#0369A1" text-anchor="middle">500 mA</text>
+<text x="92" y="266" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="middle">Voc&lt;=6.2V</text>
+<rect x="38" y="336" width="114" height="106" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+<path d="M 38,376 L 38,344 Q 38,336 46,336 L 144,336 Q 152,336 152,344 L 152,376 Z" fill="#475569"/>
+<text x="95.0" y="354" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">5V TOP-UP</text>
+<text x="95.0" y="369" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">Power Bank</text>
+<circle cx="152" cy="392" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="143" y="396" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#D97706" text-anchor="end">+5V</text>
+<circle cx="152" cy="424" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="143" y="428" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="end">GND</text>
+<text x="92" y="412" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#64748B" text-anchor="middle">Optional</text>
+<path d="M 152,232 L 188,232" fill="none" stroke="#D97706" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 188,232 L 203,232" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 225,232 L 240,232" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="203,222 203,242 223,232" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.1"/>
+<path d="M 219,221 L 223,221 L 223,243 L 227,243" fill="none" stroke="#0F172A" stroke-width="2.3"/>
+<text x="214" y="207" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="middle">D3</text>
+<text x="214" y="219" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="middle">1N5817/SS34</text>
+<path d="M 240,232 L 288,232" fill="none" stroke="#D97706" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 152,392 L 188,392" fill="none" stroke="#D97706" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 188,392 L 203,392" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 225,392 L 240,392" fill="none" stroke="#D97706" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="203,382 203,402 223,392" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.1"/>
+<path d="M 219,381 L 223,381 L 223,403 L 227,403" fill="none" stroke="#0F172A" stroke-width="2.3"/>
+<text x="214" y="367" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="middle">D4</text>
+<text x="214" y="379" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="middle">1N5817/SS34</text>
+<path d="M 240,392 L 264,392 L 264,232" fill="none" stroke="#D97706" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="264" cy="232" r="4.8" fill="#D97706"/>
+<path d="M 152,266 L 166,266 L 166,424 L 152,424" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 166,424 L 166,878" fill="none" stroke="#1E293B" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="166" cy="424" r="4.8" fill="#1E293B"/>
+<circle cx="166" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 264,392 L 264,514" fill="none" stroke="#D97706" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7,5"/>
+<circle cx="264" cy="392" r="4.8" fill="#D97706"/>
+<path d="M 264,514 L 264,528" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 264,548 L 264,562" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="254,548 274,548 264,529" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.1"/>
+<path d="M 252,533 L 256,529 L 272,529 L 276,525" fill="none" stroke="#0F172A" stroke-width="2.3"/>
+<text x="280" y="536" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="start">ZD1 (Opt.)</text>
+<text x="280" y="550" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="start">5.6V 1W (if Voc&gt;6.2V)</text>
+<path d="M 264,562 L 264,878" fill="none" stroke="#1E293B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="7,5"/>
+<circle cx="264" cy="878" r="4.8" fill="#1E293B"/>
+<rect x="288" y="164" width="134" height="286" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+<path d="M 288,204 L 288,172 Q 288,164 296,164 L 414,164 Q 422,164 422,172 L 422,204 Z" fill="#1D4ED8"/>
+<text x="355.0" y="182" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">U1: CN3065</text>
+<text x="355.0" y="197" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">Blue Solar Charger</text>
+<circle cx="288" cy="232" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="297" y="236" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#D97706" text-anchor="start">SOL+</text>
+<circle cx="288" cy="356" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="297" y="360" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="start">SOL-</text>
+<circle cx="422" cy="224" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="413" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#DC2626" text-anchor="end">BAT+</text>
+<circle cx="422" cy="356" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="413" y="360" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="end">BAT-</text>
+<text x="355" y="280" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#1E3A8A" text-anchor="middle">4.4V - 6.0V IN</text>
+<text x="355" y="297" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#DC2626" text-anchor="middle">6.5V Abs Max!</text>
+<text x="355" y="316" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="middle">4.2V CC/CV (&lt;3 uA)</text>
+<rect x="298" y="384" width="114" height="54" rx="5" fill="#FEF2F2" stroke="#FCA5A5" stroke-width="1.4"/>
+<text x="355" y="401" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="700" fill="#991B1B" text-anchor="middle">Bottom Pad Order:</text>
+<text x="355" y="418" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12" font-weight="800" fill="#B91C1C" text-anchor="middle">[+  -  -  +]</text>
+<text x="355" y="432" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.0" font-weight="500" fill="#7F1D1D" text-anchor="middle">SOL+ SOL- BAT- BAT+</text>
+<path d="M 288,356 L 278,356 L 278,474 L 398,474 L 398,878" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 422,356 L 430,356 L 430,474 L 398,474" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="398" cy="474" r="4.8" fill="#1E293B"/>
+<circle cx="398" cy="878" r="4.8" fill="#1E293B"/>
+<rect x="468" y="318" width="152" height="194" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+<path d="M 468,358 L 468,326 Q 468,318 476,318 L 612,318 Q 620,318 620,326 L 620,358 Z" fill="#047857"/>
+<text x="544.0" y="336" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">U2: 1S 5A/6A BMS</text>
+<text x="544.0" y="351" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">DW01 + 8205A Prot.</text>
+<circle cx="544" cy="318" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="552" y="310" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#DC2626" text-anchor="start">P+ (Prot)</text>
+<circle cx="544" cy="512" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="552" y="527" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="start">P- (GND)</text>
+<circle cx="620" cy="396" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="611" y="400" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#DC2626" text-anchor="end">B+</text>
+<circle cx="620" cy="466" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="611" y="470" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#64748B" text-anchor="end">B-</text>
+<text x="544" y="398" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#065F46" text-anchor="middle">Same-Port BMS</text>
+<text x="544" y="415" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="middle">OV / UV / OC / SC</text>
+<text x="544" y="435" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.8" font-weight="500" fill="#047857" text-anchor="middle">(Or JL-1P w/ Boost</text>
+<text x="544" y="449" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.8" font-weight="500" fill="#047857" text-anchor="middle">Switch Left OPEN)</text>
+<path d="M 544,224 L 544,318" fill="none" stroke="#DC2626" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="544" cy="224" r="4.8" fill="#DC2626"/>
+<path d="M 544,512 L 544,878" fill="none" stroke="#1E293B" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="544" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 620,396 L 642,396" fill="none" stroke="#DC2626" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 642,396 L 652,396" fill="none" stroke="#DC2626" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 692,396 L 702,396" fill="none" stroke="#DC2626" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="652" y="387.5" width="40" height="17" rx="4" fill="#FEE2E2" stroke="#B91C1C" stroke-width="2.1"/>
+<path d="M 658,396 Q 665,390 672,396 Q 679,402 686,396" fill="none" stroke="#B91C1C" stroke-width="1.9"/>
+<text x="672" y="375" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#991B1B" text-anchor="middle">F1</text>
+<text x="672" y="386" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#991B1B" text-anchor="middle">4A Fast-Blow</text>
+<path d="M 702,396 L 724,396 L 724,566" fill="none" stroke="#DC2626" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="646" y="566" width="150" height="172" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+<path d="M 646,606 L 646,574 Q 646,566 654,566 L 788,566 Q 796,566 796,574 L 796,606 Z" fill="#065F46"/>
+<text x="721.0" y="584" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">BT1: 18650 CELL</text>
+<text x="721.0" y="599" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">3.7V 3000-3400mAh</text>
+<circle cx="724" cy="566" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="732" y="558" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#DC2626" text-anchor="start">CELL+</text>
+<circle cx="646" cy="654" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="655" y="658" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#64748B" text-anchor="start">CELL-</text>
+<text x="740" y="640" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#065F46" text-anchor="middle">High-Drain &gt;=5A</text>
+<text x="740" y="658" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="middle">Kit Holder (1S1P)</text>
+<text x="740" y="678" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="middle">Opt: 2x Parallel</text>
+<text x="740" y="693" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.8" font-weight="500" fill="#047857" text-anchor="middle">(1S2P = 22d Auton.)</text>
+<path d="M 620,466 L 632,466 L 632,654 L 646,654" fill="none" stroke="#64748B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="464" y="762" width="330" height="46" rx="6" fill="#FEF2F2" stroke="#F87171" stroke-width="1.5"/>
+<text x="629" y="780" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="700" fill="#991B1B" text-anchor="middle">SAFETY RULE: Raw CELL- (B-) wires ONLY to U2 B-.</text>
+<text x="629" y="798" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="500" fill="#7F1D1D" text-anchor="middle">Never short B- to Common GND (P-) or BMS is bypassed!</text>
+<path d="M 852,224 L 852,266" fill="none" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="852" cy="224" r="4.8" fill="#DC2626"/>
+<path d="M 852,266 L 852,283.5" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 852,292.5 L 852,310" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="840" y1="283.5" x2="864" y2="283.5" stroke="#0F172A" stroke-width="2.5"/>
+<path d="M 840,295.5 Q 852,289.5 864,295.5" fill="none" stroke="#0F172A" stroke-width="2.5"/>
+<text x="838" y="279" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#DC2626" text-anchor="middle">+</text>
+<text x="868" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="start">C1</text>
+<text x="868" y="299" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="start">470uF</text>
+<path d="M 852,310 L 852,878" fill="none" stroke="#1E293B" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="852" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 946,224 L 946,376" fill="none" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="946" cy="224" r="4.8" fill="#DC2626"/>
+<path d="M 946,376 L 946,385" fill="none" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 946,423 L 946,432" fill="none" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="938.5" y="385" width="15" height="38" rx="3" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.9"/>
+<text x="933" y="402" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="end">R1</text>
+<text x="933" y="415" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="end">100k 1%</text>
+<path d="M 946,432 L 946,514" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="946" cy="462" r="4.8" fill="#2563EB"/>
+<path d="M 946,514 L 946,523" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 946,561 L 946,570" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="938.5" y="523" width="15" height="38" rx="3" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.9"/>
+<text x="933" y="540" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="end">R2</text>
+<text x="933" y="553" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="end">100k 1%</text>
+<path d="M 946,570 L 946,878" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="946" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 946,462 L 1034,462" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 990,462 L 990,520" fill="none" stroke="#2563EB" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="990" cy="462" r="4.8" fill="#2563EB"/>
+<path d="M 990,520 L 990,537.5" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 990,546.5 L 990,564" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="978" y1="537.5" x2="1002" y2="537.5" stroke="#0F172A" stroke-width="2.5"/>
+<line x1="978" y1="546.5" x2="1002" y2="546.5" stroke="#0F172A" stroke-width="2.5"/>
+<text x="1006" y="540" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="start">C2</text>
+<text x="1006" y="553" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="start">0.1uF</text>
+<path d="M 990,564 L 990,878" fill="none" stroke="#1E293B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="990" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 1066,224 L 1066,266" fill="none" stroke="#DC2626" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1066" cy="224" r="4.8" fill="#DC2626"/>
+<path d="M 1066,266 L 1066,283.5" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1066,292.5 L 1066,310" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="1054" y1="283.5" x2="1078" y2="283.5" stroke="#0F172A" stroke-width="2.5"/>
+<line x1="1054" y1="292.5" x2="1078" y2="292.5" stroke="#0F172A" stroke-width="2.5"/>
+<text x="1082" y="286" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="start">C3</text>
+<text x="1082" y="299" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="start">0.1uF</text>
+<path d="M 1066,310 L 1066,336 L 852,336" fill="none" stroke="#1E293B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="852" cy="336" r="4.8" fill="#1E293B"/>
+<rect x="1034" y="366" width="186" height="382" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+<path d="M 1034,406 L 1034,374 Q 1034,366 1042,366 L 1212,366 Q 1220,366 1220,374 L 1220,406 Z" fill="#6D28D9"/>
+<text x="1127.0" y="384" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">U3: XIAO ESP32-C3</text>
+<text x="1127.0" y="399" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">Seeed Studio (+ U.FL)</text>
+<circle cx="1134" cy="366" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1142" y="358" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#DC2626" text-anchor="start">Rear BAT+</text>
+<circle cx="1134" cy="748" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1134" y="739" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="middle">Rear BAT- / Pin 13 GND</text>
+<circle cx="1034" cy="462" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1043" y="466" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#2563EB" text-anchor="start">P2 D1/A1 (IO3)</text>
+<circle cx="1220" cy="514" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1211" y="518" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#2563EB" text-anchor="end">P3 D2 (IO4) EN</text>
+<circle cx="1220" cy="668" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1211" y="672" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#7C3AED" text-anchor="end">P11 D10 (IO10) PWM</text>
+<rect x="1044" y="544" width="166" height="94" rx="6" fill="#F5F3FF" stroke="#C4B5FD" stroke-width="1.3"/>
+<text x="1127" y="561" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#5B21B6" text-anchor="middle">Direct 3.7V Battery Power</text>
+<text x="1127" y="577" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.8" font-weight="500" fill="#4C1D95" text-anchor="middle">- Onboard 3.3V LDO (~44 uA)</text>
+<text x="1127" y="592" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.8" font-weight="500" fill="#4C1D95" text-anchor="middle">- Auto USB-C Power Path</text>
+<text x="1127" y="608" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.8" font-weight="700" fill="#B91C1C" text-anchor="middle">- Leave D0/D8/D9 UNUSED</text>
+<text x="1127" y="623" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="500" fill="#991B1B" text-anchor="middle">  (Boot Strapping Pins!)</text>
+<path d="M 1134,224 L 1134,366" fill="none" stroke="#DC2626" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1134" cy="224" r="4.8" fill="#DC2626"/>
+<path d="M 1134,748 L 1134,878" fill="none" stroke="#1E293B" stroke-width="3.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1134" cy="878" r="4.8" fill="#1E293B"/>
+<rect x="1382" y="164" width="130" height="122" rx="8" fill="#FFFFFF" stroke="#C2410C" stroke-width="2.2"/>
+<path d="M 1382,204 L 1382,172 Q 1382,164 1390,164 L 1504,164 Q 1512,164 1512,172 L 1512,204 Z" fill="#C2410C"/>
+<text x="1447.0" y="182" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Q2: NDP6020P</text>
+<text x="1447.0" y="197" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">P-MOSFET (TO-220)</text>
+<circle cx="1382" cy="224" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1391" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#DC2626" text-anchor="start">S(3)</text>
+<circle cx="1512" cy="224" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1503" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#EA580C" text-anchor="end">D(2)</text>
+<circle cx="1447" cy="286" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1447" y="277" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#2563EB" text-anchor="middle">G(1)</text>
+<text x="1447" y="248" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.8" font-weight="500" fill="#475569" text-anchor="middle">Rds &lt;= 70mR @ -2.7V</text>
+<text x="1447" y="263" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.8" font-weight="700" fill="#B91C1C" text-anchor="middle">S -&gt; BAT, D -&gt; LOAD!</text>
+<path d="M 1292,224 L 1292,276" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1292" cy="224" r="4.8" fill="#DC2626"/>
+<path d="M 1292,276 L 1292,285" fill="none" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1292,323 L 1292,332" fill="none" stroke="#DC2626" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1284.5" y="285" width="15" height="38" rx="3" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.9"/>
+<text x="1279" y="302" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="end">R4</text>
+<text x="1279" y="315" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="end">100k</text>
+<path d="M 1292,332 L 1292,356 L 1447,356" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1346,224 L 1346,282" fill="none" stroke="#DC2626" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1346" cy="224" r="4.8" fill="#DC2626"/>
+<path d="M 1346,282 L 1346,299.5" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1346,308.5 L 1346,326" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<line x1="1334" y1="299.5" x2="1358" y2="299.5" stroke="#0F172A" stroke-width="2.5"/>
+<line x1="1334" y1="308.5" x2="1358" y2="308.5" stroke="#0F172A" stroke-width="2.5"/>
+<text x="1362" y="302" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="start">C_SS</text>
+<text x="1362" y="315" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="start">0.22uF</text>
+<path d="M 1346,326 L 1346,356" fill="none" stroke="#2563EB" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1346" cy="356" r="4.8" fill="#2563EB"/>
+<text x="1346" y="374" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="600" fill="#9A3412" text-anchor="middle">(~1ms Soft-Start)</text>
+<path d="M 1447,286 L 1447,382" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1447" cy="356" r="4.8" fill="#2563EB"/>
+<path d="M 1447,382 L 1447,391" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1447,429 L 1447,438" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1439.5" y="391" width="15" height="38" rx="3" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.9"/>
+<text x="1460" y="408" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="start">R5</text>
+<text x="1460" y="421" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="start">4.7k</text>
+<path d="M 1447,438 L 1447,464" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1388" y="464" width="118" height="94" rx="8" fill="#FFFFFF" stroke="#2563EB" stroke-width="2.2"/>
+<path d="M 1388,504 L 1388,472 Q 1388,464 1396,464 L 1498,464 Q 1506,464 1506,472 L 1506,504 Z" fill="#1D4ED8"/>
+<text x="1447.0" y="482" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Q1: 2N3904</text>
+<text x="1447.0" y="497" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">or BC547 (NPN)</text>
+<circle cx="1447" cy="464" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1455" y="456" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#2563EB" text-anchor="start">C</text>
+<circle cx="1388" cy="522" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1397" y="526" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#2563EB" text-anchor="start">B</text>
+<circle cx="1447" cy="558" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1447" y="549" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="middle">E</text>
+<text x="1458" y="526" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.2" font-weight="700" fill="#B91C1C" text-anchor="middle">Check EBC/CBE</text>
+<path d="M 1447,558 L 1447,878" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1447" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 1220,514 L 1268,514 L 1268,522 L 1298,522" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1268" cy="522" r="4.8" fill="#2563EB"/>
+<path d="M 1298,522 L 1309,522" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1347,522 L 1358,522" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1309" y="514.5" width="38" height="15" rx="3" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.9"/>
+<text x="1328" y="501" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="middle">R3</text>
+<text x="1328" y="512" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="middle">10k</text>
+<path d="M 1358,522 L 1388,522" fill="none" stroke="#2563EB" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1268,522 L 1268,560" fill="none" stroke="#2563EB" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1268,560 L 1268,569" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1268,607 L 1268,616" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1260.5" y="569" width="15" height="38" rx="3" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.9"/>
+<text x="1281" y="586" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="start">R8</text>
+<text x="1281" y="599" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="start">100k</text>
+<path d="M 1268,616 L 1268,878" fill="none" stroke="#1E293B" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1268" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 1512,224 L 1586,224" fill="none" stroke="#EA580C" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1549" y="214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.2" font-weight="700" fill="#C2410C" text-anchor="middle">GATED 3.7V</text>
+<rect x="1586" y="164" width="152" height="188" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+<path d="M 1586,204 L 1586,172 Q 1586,164 1594,164 L 1730,164 Q 1738,164 1738,172 L 1738,204 Z" fill="#C2410C"/>
+<text x="1662.0" y="182" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">U4: LTC1871</text>
+<text x="1662.0" y="197" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">12.0V Boost Module</text>
+<circle cx="1586" cy="224" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1595" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#EA580C" text-anchor="start">IN+</text>
+<circle cx="1586" cy="322" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1595" y="326" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="start">IN-</text>
+<circle cx="1738" cy="224" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1729" y="228" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#991B1B" text-anchor="end">OUT+</text>
+<circle cx="1738" cy="322" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1729" y="326" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="end">OUT-</text>
+<text x="1662" y="260" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.2" font-weight="700" fill="#9A3412" text-anchor="middle">Pre-set 12.0V</text>
+<text x="1662" y="277" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="700" fill="#DC2626" text-anchor="middle">Test @ 3.3V IN!</text>
+<text x="1662" y="294" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="500" fill="#475569" text-anchor="middle">Voltmeter OFF</text>
+<path d="M 1586,322 L 1554,322 L 1554,878" fill="none" stroke="#1E293B" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1554" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 1738,322 L 1758,322 L 1758,378 L 1554,378" fill="none" stroke="#1E293B" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1554" cy="378" r="4.8" fill="#1E293B"/>
+<rect x="1572" y="396" width="312" height="454" rx="10" fill="#FFFFFF" fill-opacity="0.72" stroke="#8B5CF6" stroke-width="1.8" stroke-dasharray="6,4"/>
+<text x="1728" y="416" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.8" font-weight="800" fill="#6D28D9" text-anchor="middle">HIT-AND-HOLD 20 kHz PWM (SAVES ~70%)</text>
+<text x="1728" y="432" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.2" font-weight="500" fill="#5B21B6" text-anchor="middle">100% Duty 0.5s Pull-In -&gt; 55% Hold</text>
+<path d="M 1738,224 L 1862,224 L 1862,464 L 1796,464 L 1796,488" fill="none" stroke="#991B1B" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1800" y="214" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="800" fill="#991B1B" text-anchor="middle">+12.0V RAIL</text>
+<circle cx="1796" cy="464" r="4.8" fill="#991B1B"/>
+<rect x="1736" y="488" width="120" height="114" rx="8" fill="#FFFFFF" stroke="#334155" stroke-width="2.2"/>
+<path d="M 1736,528 L 1736,496 Q 1736,488 1744,488 L 1848,488 Q 1856,488 1856,496 L 1856,528 Z" fill="#991B1B"/>
+<text x="1796.0" y="506" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">M1: SOLENOID</text>
+<text x="1796.0" y="521" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">12V NC Valve</text>
+<circle cx="1796" cy="488" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1804" y="480" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#991B1B" text-anchor="start">+12V</text>
+<circle cx="1796" cy="602" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1796" y="593" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#7C3AED" text-anchor="middle">COIL -</text>
+<text x="1796" y="550" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11" font-weight="700" fill="#7F1D1D" text-anchor="middle">0.35 - 0.55 A</text>
+<text x="1796" y="567" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#475569" text-anchor="middle">20+ min / day</text>
+<path d="M 1796,464 L 1702,464 L 1702,520" fill="none" stroke="#991B1B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1702,520 L 1702,534" fill="none" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1702,554 L 1702,568" fill="none" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<polygon points="1692,554 1712,554 1702,535" fill="#FFFFFF" stroke="#0F172A" stroke-width="2.1"/>
+<path d="M 1691,539 L 1691,535 L 1713,535 L 1713,531" fill="none" stroke="#0F172A" stroke-width="2.3"/>
+<text x="1686" y="542" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="end">D2: 1N5822</text>
+<text x="1686" y="556" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="end">Fast 3A Schottky</text>
+<path d="M 1702,568 L 1702,622 L 1796,622" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1796" cy="622" r="4.8" fill="#7C3AED"/>
+<text x="1636" y="574" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.6" font-weight="700" fill="#B91C1C" text-anchor="middle">(NOT 1N4007 for</text>
+<text x="1636" y="587" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.6" font-weight="700" fill="#B91C1C" text-anchor="middle">20 kHz PWM!)</text>
+<path d="M 1796,602 L 1796,674" fill="none" stroke="#7C3AED" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1734" y="674" width="126" height="110" rx="8" fill="#FFFFFF" stroke="#6D28D9" stroke-width="2.2"/>
+<path d="M 1734,714 L 1734,682 Q 1734,674 1742,674 L 1852,674 Q 1860,674 1860,682 L 1860,714 Z" fill="#6D28D9"/>
+<text x="1797.0" y="692" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="13.5" font-weight="700" fill="#FFFFFF" text-anchor="middle">Q3: FQP30N06L</text>
+<text x="1797.0" y="707" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10.5" font-weight="500" fill="#E2E8F0" text-anchor="middle">N-MOSFET (TO-220)</text>
+<circle cx="1796" cy="674" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1804" y="666" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#7C3AED" text-anchor="start">D(2)</text>
+<circle cx="1734" cy="738" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1743" y="742" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#7C3AED" text-anchor="start">G(1)</text>
+<circle cx="1796" cy="784" r="4.6" fill="#F59E0B" stroke="#0F172A" stroke-width="1.3"/>
+<text x="1796" y="775" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="600" fill="#1E293B" text-anchor="middle">S(3)</text>
+<text x="1805" y="742" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.6" font-weight="500" fill="#475569" text-anchor="middle">32A 60V Logic</text>
+<path d="M 1796,784 L 1796,878" fill="none" stroke="#1E293B" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1796" cy="878" r="4.8" fill="#1E293B"/>
+<path d="M 1220,668 L 1602,668 L 1602,738 L 1638,738" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="1282" y="660" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11" font-weight="700" fill="#6D28D9" text-anchor="start">SOL_PWM (20 kHz, 3.3V)</text>
+<circle cx="1602" cy="738" r="4.8" fill="#7C3AED"/>
+<path d="M 1638,738 L 1649,738" fill="none" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1687,738 L 1698,738" fill="none" stroke="#7C3AED" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1649" y="730.5" width="38" height="15" rx="3" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.9"/>
+<text x="1668" y="717" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="middle">R6</text>
+<text x="1668" y="728" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="middle">220R</text>
+<path d="M 1698,738 L 1734,738" fill="none" stroke="#7C3AED" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1602,738 L 1602,766" fill="none" stroke="#7C3AED" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1602,766 L 1602,775" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M 1602,813 L 1602,822" fill="none" stroke="#1E293B" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="1594.5" y="775" width="15" height="38" rx="3" fill="#FEF3C7" stroke="#0F172A" stroke-width="1.9"/>
+<text x="1615" y="792" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="11.5" font-weight="600" fill="#0F172A" text-anchor="start">R7</text>
+<text x="1615" y="805" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="10" font-weight="500" fill="#475569" text-anchor="start">10k</text>
+<path d="M 1602,822 L 1602,878" fill="none" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="1602" cy="878" r="4.8" fill="#1E293B"/>
+<rect x="24" y="942" width="1872" height="176" rx="10" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>
+<text x="44" y="968" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.8" font-weight="800" fill="#0F172A" text-anchor="start">WIRE COLOR &amp; GAUGE KEY</text>
+<line x1="44" y1="990" x2="72" y2="990" stroke="#D97706" stroke-width="4" stroke-linecap="round"/>
+<text x="80" y="994" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">Solar / USB Input (22 AWG)</text>
+<line x1="44" y1="1018" x2="72" y2="1018" stroke="#DC2626" stroke-width="4" stroke-linecap="round"/>
+<text x="80" y="1022" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">VBAT_PROT+ 3.7V (20-22 AWG)</text>
+<line x1="44" y1="1046" x2="72" y2="1046" stroke="#EA580C" stroke-width="4" stroke-linecap="round"/>
+<text x="80" y="1050" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">Gated 3.7V -&gt; U4 (20-22 AWG)</text>
+<line x1="44" y1="1074" x2="72" y2="1074" stroke="#991B1B" stroke-width="4" stroke-linecap="round"/>
+<text x="80" y="1078" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">+12.0V -&gt; Solenoid (22 AWG)</text>
+<line x1="356" y1="990" x2="384" y2="990" stroke="#1E293B" stroke-width="4" stroke-linecap="round"/>
+<text x="392" y="994" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">Common GND / P- (20-22 AWG)</text>
+<line x1="356" y1="1018" x2="384" y2="1018" stroke="#64748B" stroke-width="4" stroke-linecap="round"/>
+<text x="392" y="1022" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">Raw Cell B- to BMS (20 AWG)</text>
+<line x1="356" y1="1046" x2="384" y2="1046" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>
+<text x="392" y="1050" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">3.3V Logic / ADC (24-26 AWG)</text>
+<line x1="356" y1="1074" x2="384" y2="1074" stroke="#7C3AED" stroke-width="4" stroke-linecap="round"/>
+<text x="392" y="1078" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">20 kHz PWM Gate/Drain (22 AWG)</text>
+<line x1="664" y1="958" x2="664" y2="1102" stroke="#E2E8F0" stroke-width="2"/>
+<text x="684" y="968" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.8" font-weight="800" fill="#0F172A" text-anchor="start">SAFE FIRING SEQUENCE (FIRMWARE)</text>
+<text x="684" y="993" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">1. Wake from Deep Sleep -&gt; Read D1/A1 (GPIO3) via analogReadMilliVolts() x 2.0</text>
+<text x="684" y="1016" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">2. Low-Voltage Guard: If V_bat &lt; 3.40V -&gt; ABORT (prevents BMS latch-off in field)</text>
+<text x="684" y="1039" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">3. Set D2 (BOOST_EN) HIGH, wait 40ms -&gt; Q2 soft-starts U4 to 12.0V with zero load</text>
+<text x="684" y="1062" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">4. Set D10 (SOL_PWM) to 100% for 500ms (pull-in), then drop to 55% @ 20kHz (hold)</text>
+<text x="684" y="1085" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="500" fill="#334155" text-anchor="start">5. Close: Set D10 LOW first, wait 20ms, set D2 LOW -&gt; Deep Sleep (~73 uA total)</text>
+<line x1="1302" y1="958" x2="1302" y2="1102" stroke="#E2E8F0" stroke-width="2"/>
+<text x="1322" y="968" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="12.8" font-weight="800" fill="#0F172A" text-anchor="start">DAILY ENERGY BUDGET (12V 0.45A VALVE, 20 MIN/DAY)</text>
+<text x="1322" y="993" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="700" fill="#0F172A" text-anchor="start">Sleep (23.6h @ 73 uA):</text>
+<text x="1480" y="993" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="600" fill="#047857" text-anchor="start">0.006 Wh/day  (essentially zero)</text>
+<text x="1322" y="1016" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="700" fill="#0F172A" text-anchor="start">Solenoid @ 100% DC:</text>
+<text x="1480" y="1016" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="600" fill="#DC2626" text-anchor="start">2.25 Wh/day   (~4d autonomy — tight in winter)</text>
+<text x="1322" y="1039" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="700" fill="#0F172A" text-anchor="start">Solenoid @ 55% PWM:</text>
+<text x="1480" y="1039" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="600" fill="#047857" text-anchor="start">0.74 Wh/day   (~11d autonomy on 1x 18650!)</text>
+<text x="1322" y="1062" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="700" fill="#0F172A" text-anchor="start">2.5W (500mA) Panel:</text>
+<text x="1480" y="1062" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="600" fill="#1D4ED8" text-anchor="start">3.6 Wh/d winter  |  7.3 Wh/d summer (4.5x margin)</text>
+<text x="1322" y="1085" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="700" fill="#0F172A" text-anchor="start">Skip PWM Option:</text>
+<text x="1480" y="1085" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="11.3" font-weight="600" fill="#64748B" text-anchor="start">Omit Q3/R6/R7, wire M1- to U4 OUT- (1N4007 OK)</text>
+</svg>
+        </div>
+      </div>
+      <div class="stage-info" id="stage-info">
+        <strong>Tip:</strong> Drag to pan, scroll wheel (or buttons) to zoom, and click a stage pill above to inspect its safety rules and pinouts.
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 2: 3D MODULE LAYOUT -->
+  <section id="tab-view3d" class="panel">
+    <div class="card">
+      <div class="toolbar">
+        <div class="btn-group">
+          <button class="btn" data-cam="iso">Iso View</button>
+          <button class="btn" data-cam="top">Top View</button>
+          <button class="btn" data-cam="front">Front View</button>
+        </div>
+        <div class="btn-group">
+          <button class="btn active" id="toggle-power">Power Wires</button>
+          <button class="btn active" id="toggle-signal">Signal / PWM</button>
+          <button class="btn active" id="toggle-labels">Labels</button>
+        </div>
+      </div>
+      <div class="viewer-grid">
+        <div id="viewport-3d">
+          <div class="viewer-hint">Left-drag: Orbit &middot; Scroll: Zoom &middot; Right-drag: Pan &middot; Click any module</div>
+        </div>
+        <div class="inspector">
+          <div class="inspector-box" id="mod-inspector">
+            <h3>Component Inspector</h3>
+            <p style="margin:0;color:var(--muted);">Click a 3D module or choose a chip below to inspect dimensions, wiring, and critical polarity rules.</p>
+          </div>
+          <div class="inspector-box">
+            <h3>Modules</h3>
+            <div id="mod-chips"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: LIVE ENERGY BUDGET CALCULATOR -->
+  <section id="tab-energy" class="panel">
+    <div class="card">
+      <div class="calc-grid">
+        <div>
+          <h3 style="margin-top:0;">System Parameters</h3>
+          <div class="control">
+            <label>Solar Panel Rating <span class="val" id="lbl-panel">2.5 W (500 mA)</span></label>
+            <select id="in-panel">
+              <option value="1.0">1.0 W (160 mA) — Kit Small</option>
+              <option value="1.6">1.6 W (250 mA) — Kit Medium</option>
+              <option value="2.5" selected>2.5 W (500 mA) — Recommended</option>
+              <option value="5.0">5.0 W (1000 mA) — Oversized</option>
+            </select>
+          </div>
+          <div class="control">
+            <label>Peak Sun Hours / Day (Winter/Cloudy) <span class="val" id="lbl-psh">2.0 h</span></label>
+            <input type="range" id="in-psh" min="0.5" max="6.0" step="0.5" value="2.0" />
+          </div>
+          <div class="control">
+            <label>12V Solenoid Full-DC Current <span class="val" id="lbl-sol-i">0.45 A</span></label>
+            <input type="range" id="in-sol-i" min="0.15" max="0.80" step="0.05" value="0.45" />
+          </div>
+          <div class="control">
+            <label>Daily Solenoid Open Time <span class="val" id="lbl-mins">20 min</span></label>
+            <input type="range" id="in-mins" min="5" max="120" step="5" value="20" />
+          </div>
+          <div class="control">
+            <label>Hit-and-Hold PWM Duty Cycle <span class="val" id="lbl-duty">55%</span></label>
+            <input type="range" id="in-duty" min="40" max="100" step="5" value="55" />
+          </div>
+          <div class="control">
+            <label>18650 Battery Pack <span class="val" id="lbl-pack">1S1P (3000 mAh)</span></label>
+            <select id="in-pack">
+              <option value="3000" selected>1S1P — 1&times; 18650 (3000 mAh / ~9.5 Wh usable)</option>
+              <option value="6000">1S2P — 2&times; 18650 (6000 mAh / ~19.0 Wh usable)</option>
+              <option value="9000">1S3P — 3&times; 18650 (9000 mAh / ~28.5 Wh usable)</option>
+            </select>
+          </div>
+        </div>
+        <div>
+          <div class="kpi-grid">
+            <div class="kpi good" id="kpi-daily-box">
+              <div class="k-label">Daily Energy (PWM)</div>
+              <div class="k-val" id="kpi-daily">0.80 Wh</div>
+            </div>
+            <div class="kpi good" id="kpi-auton-box">
+              <div class="k-label">Cloudy Autonomy</div>
+              <div class="k-val" id="kpi-auton">11.8 d</div>
+            </div>
+            <div class="kpi good" id="kpi-harvest-box">
+              <div class="k-label">Solar Harvest</div>
+              <div class="k-val" id="kpi-harvest">3.6 Wh</div>
+            </div>
+            <div class="kpi good" id="kpi-margin-box">
+              <div class="k-label">Winter Margin</div>
+              <div class="k-val" id="kpi-margin">4.5&times;</div>
+            </div>
+          </div>
+          <div class="inspector-box" style="margin-bottom:12px;">
+            <h3 style="margin-top:0;">100% DC vs Hit-and-Hold PWM Comparison (Wh / day)</h3>
+            <svg id="budget-chart" viewBox="0 0 640 210" style="width:100%;height:auto;display:block;"></svg>
+          </div>
+          <div class="stage-info" id="budget-verdict"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 4: BOM & WIRING MATRIX -->
+  <section id="tab-bom" class="panel">
+    <div class="card">
+      <div class="toolbar">
+        <div class="btn-group" id="bom-filters">
+          <button class="btn active" data-bfilter="all">All</button>
+          <button class="btn" data-bfilter="keep">Keep</button>
+          <button class="btn" data-bfilter="new">New</button>
+          <button class="btn" data-bfilter="cond">Conditional / Opt</button>
+        </div>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="search" id="bom-search" placeholder="Search BOM..." style="width:220px;" />
+          <button class="btn primary" id="export-csv">Export CSV</button>
+        </div>
+      </div>
+      <div class="table-wrap">
+        <table id="bom-table">
+          <thead>
+            <tr><th>Ref</th><th>Qty</th><th>Status</th><th>Component</th><th>Specification / Value</th><th>Notes</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h3 class="section-title">Pin-to-Pin Wiring Matrix (Grouped by Stage)</h3>
+      <div class="table-wrap">
+        <table id="wiring-table">
+          <thead>
+            <tr><th>Stage</th><th>From</th><th>To</th><th>Net</th><th>Gauge / Critical Check</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 5: BUILD CHECKLIST & FIRMWARE -->
+  <section id="tab-build" class="panel">
+    <div class="card">
+      <div class="toolbar">
+        <h3 style="margin:0;">Progressive Bench Build &amp; Commissioning Checklist</h3>
+        <div class="btn-group">
+          <span id="cl-count" style="font-size:0.82rem;font-weight:700;color:var(--green);align-self:center;margin-right:6px;">0 / 10</span>
+          <button class="btn" id="cl-reset">Reset Checklist</button>
+        </div>
+      </div>
+      <div class="progress-bar"><div class="progress-fill" id="cl-progress"></div></div>
+      <div id="checklist-container"></div>
+
+      <div class="toolbar" style="margin-top:20px;">
+        <h3 style="margin:0;">Reference XIAO ESP32-C3 Firmware (Hit-and-Hold 20 kHz PWM)</h3>
+        <button class="btn primary" id="copy-code">Copy Snippet</button>
+      </div>
+      <pre id="fw-code">// Verified XIAO ESP32-C3 non-strapping pin assignments (Rev 3)
+constexpr int PIN_ADC_VBAT = D1;   // GPIO3 (ADC1_CH3) — 2:1 battery divider
+constexpr int PIN_BOOST_EN = D2;   // GPIO4 (RTC GPIO) — Q1 -&gt; Q2 soft-start boost gate
+constexpr int PIN_SOL_PWM  = D10;  // GPIO10 (20mA)    — Q3 20 kHz Hit-and-Hold PWM
+
+constexpr float VBAT_CAL_FACTOR = 2.00f;  // Tune against multimeter at U2 P+/P-
+constexpr float VBAT_LVC_VOLTS  = 3.40f;  // Refuse valve fire below 3.40V (prevents BMS latch)
+constexpr uint32_t PWM_FREQ_HZ  = 20000;  // 20 kHz (silent)
+constexpr uint8_t  PWM_RES_BITS = 8;
+constexpr uint8_t  HOLD_DUTY    = 140;    // ~55% of 255 (bench-tune +10% above valve drop-out)
+
+float readBatteryVolts() {
+  uint32_t mvSum = 0;
+  for (int i = 0; i &lt; 16; ++i) {
+    mvSum += analogReadMilliVolts(PIN_ADC_VBAT);
+    delay(2);
+  }
+  return (mvSum / 16.0f / 1000.0f) * VBAT_CAL_FACTOR;
+}
+
+bool runSolenoidCycle(uint32_t durationMs) {
+  if (readBatteryVolts() &lt; VBAT_LVC_VOLTS) return false;
+
+  // 1. Pre-charge 12V boost with ZERO solenoid load
+  ledcWrite(PIN_SOL_PWM, 0);
+  digitalWrite(PIN_BOOST_EN, HIGH);
+  delay(40);
+
+  // 2. Full 12V pull-in pulse (500 ms)
+  ledcWrite(PIN_SOL_PWM, 255);
+  delay(500);
+
+  // 3. Drop to Hit-and-Hold PWM (Wi-Fi OFF during hold)
+  ledcWrite(PIN_SOL_PWM, HOLD_DUTY);
+  if (durationMs &gt; 500) delay(durationMs - 500);
+
+  // 4. Clean reverse shutdown
+  ledcWrite(PIN_SOL_PWM, 0);
+  delay(20);
+  digitalWrite(PIN_BOOST_EN, LOW);
+  return true;
+}</pre>
+    </div>
+  </section>
+
+  <footer>
+    Source &amp; Documentation:
+    <a href="solar-solenoid-controller/Solar_18650_12V_Solenoid_Controller_Design_Spec.md" target="_blank" rel="noopener">Design Spec (Markdown)</a> &middot;
+    <a href="solar-solenoid-controller/Solar_18650_12V_Solenoid_Controller_Schematic.png" target="_blank" rel="noopener">Schematic PNG</a> &middot;
+    <a href="https://github.com/sgeowen/battery-solutions" target="_blank" rel="noopener">GitHub Repo</a>
+  </footer>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  }
+}
+</script>
+<script type="module">
+// ---------- TAB SWITCHING ----------
+let threeStarted = false;
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    if (btn.dataset.tab === 'view3d' && !threeStarted) {
+      threeStarted = true;
+      init3D();
+    }
+  });
+});
+
+// ---------- TAB 1: 2D SCHEMATIC PAN/ZOOM & STAGE FOCUS ----------
+const wrap = document.getElementById('schematic-wrap');
+const stageEl = document.getElementById('schematic-stage');
+let scale = 1, panX = 0, panY = 0, dragging = false, startX = 0, startY = 0;
+
+function applyTransform() {
+  stageEl.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
+}
+function focusBox(xFrac, yFrac, z) {
+  const rect = wrap.getBoundingClientRect();
+  scale = z;
+  panX = rect.width * 0.5 - rect.width * xFrac * z;
+  panY = rect.height * 0.5 - rect.height * yFrac * z;
+  applyTransform();
+}
+wrap.addEventListener('mousedown', e => { dragging = true; startX = e.clientX - panX; startY = e.clientY - panY; });
+window.addEventListener('mousemove', e => { if (!dragging) return; panX = e.clientX - startX; panY = e.clientY - startY; applyTransform(); });
+window.addEventListener('mouseup', () => dragging = false);
+wrap.addEventListener('wheel', e => {
+  e.preventDefault();
+  const delta = e.deltaY < 0 ? 1.15 : 0.87;
+  scale = Math.min(4.5, Math.max(0.55, scale * delta));
+  applyTransform();
+}, { passive: false });
+document.getElementById('zoom-in').onclick = () => { scale = Math.min(4.5, scale * 1.25); applyTransform(); };
+document.getElementById('zoom-out').onclick = () => { scale = Math.max(0.55, scale * 0.8); applyTransform(); };
+document.getElementById('zoom-reset').onclick = () => { scale = 1; panX = 0; panY = 0; applyTransform(); };
+
+const STAGE_NOTES = {
+  all: '<strong>All Stages:</strong> Direct 3.7V architecture. Protected <code>VBAT_PROT+</code> and <code>Common GND (P&minus;)</code> span cleanly across all 4 stages with zero 5V boost and zero relay.',
+  s1: '<strong>Stage 1 (Charging):</strong> Upgrade D3/D4 to <code>1N5817/SS34</code> for lower drop. Double-check CN3065 bottom pad order: <code>[+ &minus; &minus; +]</code> = <code>SOL+ SOL&minus; BAT&minus; BAT+</code>. Add optional <code>ZD1</code> (5.6V Zener) if PV1 Voc &gt; 6.2V.',
+  s2: '<strong>Stage 2 (18650 &amp; BMS):</strong> Put <code>F1 (4A fast-blow)</code> on BT1+ before BMS B+. <strong>Critical:</strong> raw cell <code>B&minus;</code> connects ONLY to BMS <code>B&minus;</code> — never tie it to Common GND (<code>P&minus;</code>).',
+  s3: '<strong>Stage 3 (XIAO ESP32-C3):</strong> Power directly via rear <code>BAT+/BAT&minus;</code> pads (~44 &micro;A sleep). ADC on <code>D1/A1 (GPIO3)</code>, Boost EN on <code>D2 (GPIO4)</code>, PWM on <code>D10 (GPIO10)</code>. Leave <code>D0/D8/D9</code> unused.',
+  s4: '<strong>Stage 4 (Boost &amp; Hit-and-Hold PWM):</strong> <code>Q2 NDP6020P</code> Source goes to <code>VBAT_PROT+</code>, Drain to <code>U4 IN+</code>. Use a fast Schottky <code>1N5822</code> (NOT <code>1N4007</code>) for <code>D2</code> under 20 kHz PWM.'
+};
+document.querySelectorAll('#stage-filters .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#stage-filters .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const s = btn.dataset.stage;
+    document.getElementById('stage-info').innerHTML = STAGE_NOTES[s];
+    if (s === 'all') { scale = 1; panX = 0; panY = 0; applyTransform(); }
+    else if (s === 's1') focusBox(0.12, 0.44, 2.0);
+    else if (s === 's2') focusBox(0.33, 0.48, 2.1);
+    else if (s === 's3') focusBox(0.54, 0.47, 2.0);
+    else if (s === 's4') focusBox(0.82, 0.47, 1.85);
+  });
+});
+
+// ---------- TAB 3: LIVE ENERGY BUDGET CALCULATOR ----------
+function updateBudget() {
+  const panelW = parseFloat(document.getElementById('in-panel').value);
+  const psh = parseFloat(document.getElementById('in-psh').value);
+  const solI = parseFloat(document.getElementById('in-sol-i').value);
+  const mins = parseFloat(document.getElementById('in-mins').value);
+  const duty = parseFloat(document.getElementById('in-duty').value) / 100;
+  const packMah = parseFloat(document.getElementById('in-pack').value);
+
+  document.getElementById('lbl-panel').textContent = panelW === 1.0 ? '1.0 W (160 mA)' : panelW === 1.6 ? '1.6 W (250 mA)' : panelW === 2.5 ? '2.5 W (500 mA)' : '5.0 W (1000 mA)';
+  document.getElementById('lbl-psh').textContent = psh.toFixed(1) + ' h';
+  document.getElementById('lbl-sol-i').textContent = solI.toFixed(2) + ' A';
+  document.getElementById('lbl-mins').textContent = mins + ' min';
+  document.getElementById('lbl-duty').textContent = Math.round(duty * 100) + '%';
+  document.getElementById('lbl-pack').textContent = (packMah === 3000 ? '1S1P' : packMah === 6000 ? '1S2P' : '1S3P') + ` (${packMah} mAh)`;
+
+  const usableWh = (packMah / 1000) * 3.17; // ~9.5 Wh per 3000 mAh cell
+  const boostEff = 0.79;
+  const sleepWh = 0.006; // ~73 uA * 3.7V * 23.6h
+  const wifiWh = 0.054;  // brief periodic wake/sync + active MCU overhead
+  const baseWh = sleepWh + wifiWh;
+
+  const solDcWh = (12.0 * solI / boostEff) * (mins / 60);
+  // 500ms pull-in negligible, steady hold scales as D^2 with fast freewheeling Schottky
+  const solPwmWh = solDcWh * (duty * duty);
+
+  const totalDcWh = solDcWh + baseWh;
+  const totalPwmWh = solPwmWh + baseWh;
+  const harvestWh = panelW * 0.73 * psh; // ~73% linear CN3065 + Schottky efficiency
+  const autonDays = usableWh / totalPwmWh;
+  const margin = harvestWh / totalPwmWh;
+
+  document.getElementById('kpi-daily').textContent = totalPwmWh.toFixed(2) + ' Wh';
+  document.getElementById('kpi-auton').textContent = autonDays.toFixed(1) + ' d';
+  document.getElementById('kpi-harvest').textContent = harvestWh.toFixed(2) + ' Wh';
+  document.getElementById('kpi-margin').textContent = margin.toFixed(1) + '×';
+  document.getElementById('hdr-autonomy').textContent = `AUTONOMY: ~${autonDays.toFixed(1)} DAYS (${packMah/3000}×18650)`;
+
+  const mBox = document.getElementById('kpi-margin-box');
+  mBox.className = 'kpi ' + (margin >= 2.0 ? 'good' : margin >= 1.1 ? 'warn' : 'bad');
+  const aBox = document.getElementById('kpi-auton-box');
+  aBox.className = 'kpi ' + (autonDays >= 7 ? 'good' : autonDays >= 4 ? 'warn' : 'bad');
+
+  const savings = Math.max(0, (1 - totalPwmWh / totalDcWh) * 100);
+  document.getElementById('budget-verdict').innerHTML = margin >= 2.0
+    ? `<strong>Healthy Margin (${margin.toFixed(1)}&times;):</strong> Hit-and-Hold PWM saves <strong>${savings.toFixed(0)}%</strong> daily energy vs 100% DC (${totalPwmWh.toFixed(2)} vs ${totalDcWh.toFixed(2)} Wh/d) with <strong>${autonDays.toFixed(1)} days</strong> of zero-sun autonomy.`
+    : margin >= 1.0
+      ? `<strong>Tight Margin (${margin.toFixed(1)}&times;):</strong> Works in average weather, but extended overcast weeks may dip toward the 3.40V software LVC. Consider a 2.5W panel or 1S2P pack.`
+      : `<strong>Deficit (${margin.toFixed(1)}&times;):</strong> Daily load (${totalPwmWh.toFixed(2)} Wh) exceeds solar harvest (${harvestWh.toFixed(2)} Wh). Upgrade panel wattage, lower hold duty, or use a motorized ball valve.`;
+
+  // Render live SVG bar chart
+  const maxVal = Math.max(totalDcWh, totalPwmWh, harvestWh, 0.5) * 1.18;
+  const barW = v => Math.max(4, Math.round((v / maxVal) * 390));
+  document.getElementById('budget-chart').innerHTML = `
+    <g font-family="Inter, system-ui, sans-serif" font-size="13" font-weight="600" fill="#0F172A">
+      <text x="8" y="42">100% DC (No PWM)</text>
+      <rect x="170" y="24" width="${barW(totalDcWh)}" height="26" rx="6" fill="#EF4444"/>
+      <text x="${178 + barW(totalDcWh)}" y="42" fill="#991B1B">${totalDcWh.toFixed(2)} Wh</text>
+
+      <text x="8" y="96">Hit-and-Hold (${Math.round(duty*100)}%)</text>
+      <rect x="170" y="78" width="${barW(totalPwmWh)}" height="26" rx="6" fill="#059669"/>
+      <text x="${178 + barW(totalPwmWh)}" y="96" fill="#065F46">${totalPwmWh.toFixed(2)} Wh</text>
+
+      <text x="8" y="150">Solar Harvest (${psh.toFixed(1)}h)</text>
+      <rect x="170" y="132" width="${barW(harvestWh)}" height="26" rx="6" fill="#2563EB"/>
+      <text x="${178 + barW(harvestWh)}" y="150" fill="#1E40AF">${harvestWh.toFixed(2)} Wh</text>
+
+      <line x1="170" y1="12" x2="170" y2="178" stroke="#94A3B8" stroke-width="1.5"/>
+      <text x="170" y="196" font-size="11" fill="#64748B">0 Wh</text>
+      <text x="560" y="196" font-size="11" fill="#64748B" text-anchor="end">${maxVal.toFixed(1)} Wh/day</text>
+    </g>`;
+}
+['in-panel','in-psh','in-sol-i','in-mins','in-duty','in-pack'].forEach(id => {
+  document.getElementById(id).addEventListener('input', updateBudget);
+});
+updateBudget();
+
+// ---------- TAB 4: BOM & WIRING MATRIX ----------
+const BOM = [
+  ['PV1', 1, 'keep', 'Solar Panel', '5V, 2.5W (500 mA) preferred', 'Verify unloaded Voc ≤ 6.2V in direct sun'],
+  ['U1', 1, 'keep', 'Solar Charger', 'Blue CN3065 (4.4–6.0V in, 6.5V abs max)', '<3 µA night sleep; bottom pads [+ - - +]'],
+  ['U2', 1, 'new', '1S Li-ion BMS', '1S 3.7V 5A/6A DW01+8205A same-port', 'Or reuse JL-1P with boost switch OPEN'],
+  ['BT1', 1, 'keep', '18650 Cell + Holder', '3.7V 3000–3400 mAh high-drain (≥5A)', 'Opt. 1S2P holder for ~22d autonomy'],
+  ['U3', 1, 'keep', 'Microcontroller', 'Seeed Studio XIAO ESP32-C3 + U.FL', 'Powered via rear BAT+/BAT- pads (~44 µA)'],
+  ['U4', 1, 'keep', '12V Boost Board', 'LTC1871 step-up set to 12.0V', 'Test under load @ 3.3V in; voltmeter OFF'],
+  ['Q2', 1, 'new', 'P-Channel MOSFET', 'NDP6020P (TO-220, -20V -24A ≤70mΩ@-2.7V)', 'Do NOT substitute -10V P-FETs (IRF4905)'],
+  ['Q1', 1, 'new', 'NPN Driver BJT', '2N3904 (E-B-C) or BC547 (C-B-E)', 'Pulls Q2 gate low from 3.3V GPIO'],
+  ['Q3', 1, 'keep', 'N-Channel MOSFET', 'FQP30N06L (TO-220, 60V 32A logic-level)', '20 kHz Hit-and-Hold PWM low-side switch'],
+  ['D3, D4', 2, 'new', 'Schottky OR-ing Diodes', '1N5817 (20V 1A) or 1N5822/SS34', 'Lower Vf drop than 1N5819 for 5V USB'],
+  ['D2', 1, 'new', 'Fast Flyback Diode', '1N5822 / SS34 (3A Schottky)', 'Mandatory for 20 kHz PWM (not 1N4007)'],
+  ['ZD1', '0–1', 'cond', 'Zener Clamp', '5.6V 1W (1N4734A)', 'Only if PV1 Voc > 6.2V in direct sun'],
+  ['F1', 1, 'new', 'Inline Fuse', '4A fast-blow + holder', 'On BT1+ wire before U2 B+'],
+  ['R1, R2', 2, 'keep', 'Resistors', '100 kΩ 1/4W 1% metal film', '2:1 battery divider (~21 µA)'],
+  ['R3, R7', 2, 'keep', 'Resistors', '10 kΩ 1/4W', 'R3: Q1 base · R7: Q3 gate pull-down'],
+  ['R4, R8', 2, 'new', 'Resistors', '100 kΩ 1/4W', 'R4: Q2 G-S pull-up · R8: Q1 base pull-down'],
+  ['R5', 1, 'new', 'Resistor', '4.7 kΩ 1/4W', 'Q2 gate pull-down limiter (~1 ms ramp)'],
+  ['R6', 1, 'keep', 'Resistor', '220 Ω 1/4W', 'Q3 MOSFET gate series limiter'],
+  ['C1', 1, 'keep', 'Electrolytic Cap', '470 µF 10–16V Low ESR', 'Bulk decoupling near U3'],
+  ['C2, C3', 2, 'keep', 'Ceramic Caps', '0.1 µF (104)', 'C2: ADC filter · C3: HF decouple at U3'],
+  ['C_SS', 1, 'new', 'Soft-Start Cap', '0.22 µF (224) 16–50V', 'Across Q2 Gate–Source (~1 ms soft-start)']
+];
+const WIRING = [
+  ['Stage 1', 'PV1 +', 'D3 Anode (plain black)', 'SOLAR+', '22 AWG'],
+  ['Stage 1', '5V Top-Up +', 'D4 Anode (plain black)', 'TOPUP+', '22 AWG (optional)'],
+  ['Stage 1', 'D3 & D4 Cathodes (stripe)', 'U1 SOL+ (far-left pad)', 'CHG_IN+', 'Add ZD1 if Voc > 6.2V'],
+  ['Stage 1', 'U1 BAT+ (far-right pad)', 'U2 P+ (VBAT_PROT+)', 'VBAT_PROT+', 'Verify pad order [+ - - +]!'],
+  ['Stage 1', 'U1 SOL- & BAT-', 'U2 P- (Common GND)', 'Common GND', 'NEVER wire BAT- to raw B-'],
+  ['Stage 2', 'BT1 + (cell red)', 'F1 (4A fuse) → U2 B+', 'CELL_FUSED+', '20 AWG, short pre-fuse lead'],
+  ['Stage 2', 'BT1 - (cell black)', 'U2 B- ONLY', 'CELL_RAW-', 'ISOLATED from Common GND!'],
+  ['Stage 3', 'U2 P+ / P-', 'U3 Rear BAT+ / BAT- & Pin 13', 'VBAT_PROT+ / GND', 'C1 (470µF) + C3 (0.1µF) close'],
+  ['Stage 3', 'R1/R2/C2 Midpoint', 'U3 Pin 2 (D1 / A1 / GPIO3)', 'ADC_VBAT', 'Non-strapping ADC1'],
+  ['Stage 3', 'U3 Pin 3 (D2 / GPIO4)', 'R8 (100k GND) + R3 (10k) → Q1 B', 'BOOST_EN', 'Clean RTC GPIO'],
+  ['Stage 3', 'U3 Pin 11 (D10 / GPIO10)', 'R7 (10k GND) + R6 (220Ω) → Q3 G', 'SOL_PWM', '20 kHz PWM output'],
+  ['Stage 4', 'Q2 NDP6020P S(3) / D(2)', 'VBAT_PROT+ → U4 IN+', 'VBAT_GATED+', '20 AWG; S→BAT, D→U4'],
+  ['Stage 4', 'U4 OUT+ (+12.0V)', 'M1 + & D2 (1N5822) Cathode', '+12V_RAIL', 'Stripe → +12V'],
+  ['Stage 4', 'M1 - & D2 Anode', 'Q3 FQP30N06L D(2), S(3)→GND', 'SOL_DRAIN', 'Fast Schottky close to M1']
+];
+
+let bFilter = 'all';
+function renderBom() {
+  const q = document.getElementById('bom-search').value.toLowerCase();
+  const tbody = document.querySelector('#bom-table tbody');
+  tbody.innerHTML = BOM.filter(r => {
+    if (bFilter === 'keep' && r[2] !== 'keep') return false;
+    if (bFilter === 'new' && r[2] !== 'new') return false;
+    if (bFilter === 'cond' && r[2] !== 'cond') return false;
+    return r.join(' ').toLowerCase().includes(q);
+  }).map(r => `<tr>
+    <td><strong><code>${r[0]}</code></strong></td>
+    <td>${r[1]}</td>
+    <td><span class="badge ${r[2]}">${r[2]==='keep'?'Keep':r[2]==='new'?'New':'Conditional'}</span></td>
+    <td><strong>${r[3]}</strong></td>
+    <td>${r[4]}</td>
+    <td style="color:#475569;">${r[5]}</td>
+  </tr>`).join('');
+}
+document.querySelectorAll('#bom-filters .btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#bom-filters .btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    bFilter = btn.dataset.bfilter;
+    renderBom();
+  });
+});
+document.getElementById('bom-search').addEventListener('input', renderBom);
+renderBom();
+
+document.querySelector('#wiring-table tbody').innerHTML = WIRING.map(w => `<tr>
+  <td><strong>${w[0]}</strong></td>
+  <td><code>${w[1]}</code></td>
+  <td><code>${w[2]}</code></td>
+  <td><span class="badge opt">${w[3]}</span></td>
+  <td>${w[4]}</td>
+</tr>`).join('');
+
+document.getElementById('export-csv').onclick = () => {
+  const rows = [['Ref','Qty','Status','Component','Spec','Notes'], ...BOM];
+  const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = 'solar_18650_solenoid_bom_rev3.csv';
+  a.click();
+};
+
+// ---------- TAB 5: BUILD CHECKLIST & COPY CODE ----------
+const STEPS = [
+  '1. Measure 18650 cell voltage (3.5–4.1V) and wire F1 (4A fuse) inline between BT1+ and U2 BMS B+; raw BT1- only to U2 B-.',
+  '2. Wake U2 BMS if P+/P- reads 0V, and confirm P+/P- matches cell voltage.',
+  '3. Measure PV1 Voc in direct midday sun. Fit ZD1 (5.6V 1W Zener) across U1 SOL+/SOL- if Voc > 6.2V.',
+  '4. Verify U1 CN3065 bottom pad order [+ - - +] = SOL+ SOL- BAT- BAT+ before soldering D3/D4 and P+/P-.',
+  '5. Test 5V USB top-up: confirm U1 CH LED lights and charges smoothly up to 4.20V (leave green LED meter disconnected).',
+  '6. Solder C1/C3, R1/R2/C2 → D1/A1 (GPIO3), attach U.FL antenna, and power U3 via rear BAT+/BAT- pads.',
+  '7. Flash ADC sketch and calibrate VBAT_CAL_FACTOR (~2.00) against a multimeter at U2 P+/P-.',
+  '8. Bench-set U4 LTC1871 to 12.00V at 3.3–4.0V input (LED voltmeter OFF) before wiring Q2.',
+  '9. Wire Q1/Q2/R3/R4/R5/R8/C_SS; verify U4 IN+ is 0.0V (sleep <100 µA) when D2=LOW and ramps to 12.0V when D2=HIGH.',
+  '10. Wire Q3 + D2 (1N5822 Schottky, NOT 1N4007) + M1; tune hold duty +10% above valve drop-out under real water pressure.'
+];
+const CL_KEY = 'battery_solutions_rev3_checklist';
+let checked = JSON.parse(localStorage.getItem(CL_KEY) || '[]');
+function renderChecklist() {
+  const cont = document.getElementById('checklist-container');
+  cont.innerHTML = STEPS.map((txt, i) => {
+    const isDone = checked.includes(i);
+    return `<label class="checklist-item ${isDone ? 'done' : ''}">
+      <input type="checkbox" data-idx="${i}" ${isDone ? 'checked' : ''} />
+      <span class="cl-text">${txt}</span>
+    </label>`;
+  }).join('');
+  cont.querySelectorAll('input[type=checkbox]').forEach(cb => {
+    cb.addEventListener('change', () => {
+      const idx = parseInt(cb.dataset.idx, 10);
+      if (cb.checked && !checked.includes(idx)) checked.push(idx);
+      if (!cb.checked) checked = checked.filter(x => x !== idx);
+      localStorage.setItem(CL_KEY, JSON.stringify(checked));
+      renderChecklist();
+    });
+  });
+  const pct = Math.round((checked.length / STEPS.length) * 100);
+  document.getElementById('cl-progress').style.width = pct + '%';
+  document.getElementById('cl-count').textContent = `${checked.length} / ${STEPS.length} (${pct}%)`;
+}
+document.getElementById('cl-reset').onclick = () => { checked = []; localStorage.removeItem(CL_KEY); renderChecklist(); };
+renderChecklist();
+
+document.getElementById('copy-code').onclick = () => {
+  const code = document.getElementById('fw-code').textContent;
+  navigator.clipboard.writeText(code).then(() => {
+    const b = document.getElementById('copy-code');
+    b.textContent = 'Copied!';
+    setTimeout(() => b.textContent = 'Copy Snippet', 1500);
+  });
+};
+
+// ---------- TAB 2: INTERACTIVE 3D MODULE LAYOUT ----------
+async function init3D() {
+  const container = document.getElementById('viewport-3d');
+  let THREE, OrbitControls;
+  try {
+    THREE = await import('three');
+    ({ OrbitControls } = await import('three/addons/controls/OrbitControls.js'));
+  } catch (err) {
+    container.innerHTML = `<div style="padding:24px;color:#475569;">3D preview requires internet access to load Three.js from CDN. Use the <strong>2D Schematic</strong> tab offline.</div>`;
+    return;
+  }
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0xEEF2F6);
+
+  const camera = new THREE.PerspectiveCamera(42, container.clientWidth / container.clientHeight, 0.5, 600);
+  camera.position.set(110, 95, 130);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setSize(container.clientWidth, container.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  container.appendChild(renderer.domElement);
+
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true;
+  controls.target.set(0, 6, 0);
+
+  // Lighting
+  scene.add(new THREE.AmbientLight(0xffffff, 0.75));
+  const dir = new THREE.DirectionalLight(0xffffff, 0.85);
+  dir.position.set(80, 140, 90);
+  dir.castShadow = true;
+  scene.add(dir);
+
+  // Baseplate + blueprint grid
+  const plateGeo = new THREE.BoxGeometry(190, 2.5, 120);
+  const plateMat = new THREE.MeshStandardMaterial({ color: 0xF8FAFC, roughness: 0.7, metalness: 0.05 });
+  const plate = new THREE.Mesh(plateGeo, plateMat);
+  plate.position.y = -1.25;
+  plate.receiveShadow = true;
+  scene.add(plate);
+  const grid = new THREE.GridHelper(190, 19, 0x94A3B8, 0xCBD5E1);
+  grid.position.y = 0.05;
+  scene.add(grid);
+
+  const MODULES = [
+    { id: 'PV1', name: 'PV1 Solar Panel', pos: [-68, 12, -32], size: [42, 3, 36], color: 0x0F172A, info: '5V / 2.5W (500 mA) preferred. Verify Voc ≤ 6.2V in direct sun; mount shaded above enclosure.' },
+    { id: 'U1',  name: 'U1: CN3065 Charger', pos: [-64, 4, 18], size: [30, 5, 18], color: 0x1D4ED8, info: '4.4–6.0V in (6.5V abs max), 4.2V CC/CV out. Bottom pad order: [+ - - +] = SOL+ SOL- BAT- BAT+.' },
+    { id: 'U2',  name: 'U2: 1S 5A/6A BMS', pos: [-26, 3, 28], size: [30, 4, 9], color: 0x047857, info: 'Same-port DW01+8205A protection. Raw cell B- connects ONLY to B-. Load & charger share P+/P-.' },
+    { id: 'BT1', name: 'BT1: 18650 Holder', pos: [-16, 10, -24], size: [76, 19, 21], color: 0x1E293B, info: 'Single 3.7V 3000–3400 mAh high-drain (≥5A) cell. Put 4A fast-blow fuse F1 on BT1+ before BMS B+.' },
+    { id: 'F1',  name: 'F1: 4A Inline Fuse', pos: [-26, 5, 4], size: [22, 6, 7], color: 0xDC2626, info: '4A fast-blow fuse directly on BT1+ positive lead before U2 BMS B+.' },
+    { id: 'U3',  name: 'U3: XIAO ESP32-C3', pos: [18, 4, 24], size: [21, 5, 18], color: 0x6D28D9, info: 'Direct 3.7V via rear BAT+/BAT- pads (~44 µA sleep). D1=ADC, D2=Boost EN, D10=PWM. Leave D0/D8/D9 unused.' },
+    { id: 'Q2',  name: 'Q2: NDP6020P P-FET', pos: [44, 9, -4], size: [10, 15, 5], color: 0xEA580C, info: 'True -2.5V logic P-MOSFET (TO-220). S(3)→VBAT_PROT+, D(2)→U4 IN+, G(1)→Q1 via 4.7k + 0.22µF soft-start.' },
+    { id: 'U4',  name: 'U4: LTC1871 Boost', pos: [62, 6, -24], size: [36, 11, 22], color: 0xC2410C, info: 'Pre-set to 12.0V at 3.3–4.0V input. Turn onboard LED voltmeter OFF. Zero idle drain when Q2 is OFF.' },
+    { id: 'Q3',  name: 'Q3: FQP30N06L N-FET', pos: [52, 9, 26], size: [10, 15, 5], color: 0x7C3AED, info: 'Low-side 20 kHz Hit-and-Hold PWM switch. G(1)←D10 via 220Ω (+10k pull-down), D(2)→M1-, S(3)→GND.' },
+    { id: 'M1',  name: 'M1: 12V Solenoid', pos: [74, 15, 22], size: [24, 28, 22], color: 0x991B1B, info: '12V NC valve (0.35–0.55A). Fit fast Schottky 1N5822 across terminals (stripe→+12V). 100% 0.5s → 55% hold.' }
+  ];
+
+  const pickables = [];
+  const labelSprites = [];
+  const chipWrap = document.getElementById('mod-chips');
+
+  function selectModule(m) {
+    document.getElementById('mod-inspector').innerHTML = `
+      <h3 style="color:#0F172A;">${m.name}</h3>
+      <p style="margin:0;color:#334155;">${m.info}</p>`;
+    document.querySelectorAll('.mod-chip').forEach(c => c.classList.toggle('active', c.dataset.id === m.id));
+  }
+
+  function makeLabel(txt) {
+    const cv = document.createElement('canvas');
+    cv.width = 256; cv.height = 64;
+    const cx = cv.getContext('2d');
+    cx.fillStyle = 'rgba(15,23,42,0.88)';
+    cx.beginPath();
+    cx.roundRect(12, 10, 232, 44, 10);
+    cx.fill();
+    cx.fillStyle = '#FFFFFF';
+    cx.font = 'bold 24px Inter, sans-serif';
+    cx.textAlign = 'center';
+    cx.textBaseline = 'middle';
+    cx.fillText(txt, 128, 32);
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), depthTest: false }));
+    sp.scale.set(22, 5.5, 1);
+    return sp;
+  }
+
+  MODULES.forEach(m => {
+    const mesh = new THREE.Mesh(
+      new THREE.BoxGeometry(...m.size),
+      new THREE.MeshStandardMaterial({ color: m.color, roughness: 0.4, metalness: 0.15 })
+    );
+    mesh.position.set(...m.pos);
+    mesh.castShadow = true;
+    mesh.userData = m;
+    scene.add(mesh);
+    pickables.push(mesh);
+
+    const lbl = makeLabel(m.id);
+    lbl.position.set(m.pos[0], m.pos[1] + m.size[1]/2 + 6, m.pos[2]);
+    scene.add(lbl);
+    labelSprites.push(lbl);
+
+    const chip = document.createElement('button');
+    chip.className = 'mod-chip';
+    chip.dataset.id = m.id;
+    chip.textContent = m.id;
+    chip.onclick = () => selectModule(m);
+    chipWrap.appendChild(chip);
+  });
+
+  // Add cylindrical 18650 cell detail on top of BT1 holder
+  const cell = new THREE.Mesh(
+    new THREE.CylinderGeometry(9, 9, 65, 24),
+    new THREE.MeshStandardMaterial({ color: 0x059669, roughness: 0.35, metalness: 0.3 })
+  );
+  cell.rotation.z = Math.PI / 2;
+  cell.position.set(-16, 12, -24);
+  scene.add(cell);
+
+  // Wire groups
+  const powerWires = new THREE.Group();
+  const signalWires = new THREE.Group();
+  function addWire(grp, pts, color, radius = 0.85) {
+    const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)));
+    const tube = new THREE.Mesh(
+      new THREE.TubeGeometry(curve, 18, radius, 8, false),
+      new THREE.MeshStandardMaterial({ color, roughness: 0.45 })
+    );
+    grp.add(tube);
+  }
+  addWire(powerWires, [[-68, 12, -14], [-64, 5, 9]], 0xD97706, 0.7);
+  addWire(powerWires, [[-49, 4, 18], [-38, 4, 28]], 0xDC2626, 0.8);
+  addWire(powerWires, [[-26, 6, 4], [-26, 6, 23]], 0xDC2626, 0.9);
+  addWire(powerWires, [[-11, 3, 28], [8, 4, 24]], 0xDC2626, 0.75);
+  addWire(powerWires, [[28, 3, 16], [44, 6, -4]], 0xDC2626, 0.85);
+  addWire(powerWires, [[44, 9, -6], [48, 6, -24]], 0xEA580C, 0.9);
+  addWire(powerWires, [[78, 6, -18], [74, 14, 12]], 0x991B1B, 0.9);
+  addWire(powerWires, [[70, 12, 26], [56, 8, 26]], 0x7C3AED, 0.8);
+  scene.add(powerWires);
+
+  addWire(signalWires, [[28, 5, 22], [38, 5, 4], [44, 5, -2]], 0x2563EB, 0.48);
+  addWire(signalWires, [[28, 5, 26], [48, 5, 26]], 0x7C3AED, 0.48);
+  scene.add(signalWires);
+
+  // Toggles & camera presets
+  document.getElementById('toggle-power').onclick = e => {
+    powerWires.visible = !powerWires.visible;
+    e.target.classList.toggle('active', powerWires.visible);
+  };
+  document.getElementById('toggle-signal').onclick = e => {
+    signalWires.visible = !signalWires.visible;
+    e.target.classList.toggle('active', signalWires.visible);
+  };
+  document.getElementById('toggle-labels').onclick = e => {
+    const vis = !labelSprites[0].visible;
+    labelSprites.forEach(s => s.visible = vis);
+    e.target.classList.toggle('active', vis);
+  };
+  document.querySelectorAll('[data-cam]').forEach(btn => {
+    btn.onclick = () => {
+      const c = btn.dataset.cam;
+      if (c === 'iso') camera.position.set(110, 95, 130);
+      if (c === 'top') camera.position.set(0, 185, 1);
+      if (c === 'front') camera.position.set(0, 38, 175);
+      controls.target.set(0, 6, 0);
+      controls.update();
+    };
+  });
+
+  // Raycast click-to-inspect
+  const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
+  renderer.domElement.addEventListener('click', e => {
+    const r = renderer.domElement.getBoundingClientRect();
+    ptr.x = ((e.clientX - r.left) / r.width) * 2 - 1;
+    ptr.y = -((e.clientY - r.top) / r.height) * 2 + 1;
+    ray.setFromCamera(ptr, camera);
+    const hits = ray.intersectObjects(pickables);
+    if (hits.length) selectModule(hits[0].object.userData);
+  });
+
+  window.addEventListener('resize', () => {
+    if (!container.clientWidth) return;
+    camera.aspect = container.clientWidth / container.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(container.clientWidth, container.clientHeight);
+  });
+
+  (function animate() {
+    requestAnimationFrame(animate);
+    controls.update();
+    renderer.render(scene, camera);
+  })();
+}
+</script>
+</body>
+</html>
